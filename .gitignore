@@ -29,6 +29,7 @@ logs/
 
 # Private notes & post drafts (never push)
 notes/
+how_thing_work.md
 
 # Local machine-specific model endpoints (LAN IPs, custom servers)
 configs/models.local.yaml
