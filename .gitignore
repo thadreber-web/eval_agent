@@ -1,0 +1,47 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Local Genkit / workspace tooling
+.genkit/
+
+# Local eval logs, traces, and databases
+data/
+logs/
+*.eval
+*.db
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.sqlite3
+
+# Private held-out evaluation splits (never commit to version control)
+suites/**/cases/held_out/
+cases/**/held_out/
+
+# Test, lint, typecheck, and coverage caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ruff_cache/
+.mypy_cache/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
