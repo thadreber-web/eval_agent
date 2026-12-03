@@ -19,7 +19,7 @@ pip install -e ".[dev]"
 
 evalctl --version
 evalctl validate suites/job_vetting
-evalctl run suites/job_vetting --model mockllm/model --epochs 3
+evalctl run suites/job_vetting --model hosted --split golden --epochs 3
 evalctl dashboard
 ```
 

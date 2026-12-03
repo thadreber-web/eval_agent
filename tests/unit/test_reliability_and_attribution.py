@@ -119,6 +119,17 @@ def test_seven_layer_failure_attribution() -> None:
     s_qual = _sample("g", 1, False)
     assert any(a.layer == HarnessLayer.OUTPUT_QUALITY for a in attribute_sample_failure(s_qual))
 
+    # Harness cancellation & Inspect time limit must NOT be misfiled under output_quality
+    s_cancel = _sample("h", 1, False, error_message="CancelledError('Cancelled via cancel scope 123')")
+    cancel_attrs = attribute_sample_failure(s_cancel)
+    assert any(a.layer == HarnessLayer.ORCHESTRATION and a.is_infra_fault for a in cancel_attrs)
+    assert not any(a.layer == HarnessLayer.OUTPUT_QUALITY for a in cancel_attrs)
+
+    s_timeout = _sample("i", 1, False, error_message="Time limit exceeded. limit: 90.0 seconds")
+    timeout_attrs = attribute_sample_failure(s_timeout)
+    assert any(a.layer == HarnessLayer.COST_GOVERNANCE for a in timeout_attrs)
+    assert not any(a.layer == HarnessLayer.OUTPUT_QUALITY for a in timeout_attrs)
+
 
 def test_heuristic_scanners_detect_anti_gaming_and_refusals() -> None:
     transcript = (

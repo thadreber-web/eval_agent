@@ -77,9 +77,13 @@ def validate(suite_dir: Path = typer.Argument(..., help="Path to suite directory
 @app.command()
 def run(
     suite_dir: Path = typer.Argument(..., help="Path to suite directory."),
-    model: str = typer.Option(..., "--model", "-m", help="Model alias or Inspect model id."),
+    model: str = typer.Option("hosted", "--model", "-m", help="Model alias (default: hosted) or Inspect model id."),
+    base_url: str | None = typer.Option(None, "--base-url", help="Override OpenAI-compatible base URL."),
     split: str = typer.Option(Split.GOLDEN.value, "--split", "-s", help="Dataset split."),
     epochs: int | None = typer.Option(None, "--epochs", "-k", help="Number of epochs per case."),
+    max_connections: int | None = typer.Option(
+        None, "--max-connections", help="Concurrent requests (default: 2 for self-hosted, 4 for cloud)."
+    ),
     tag: list[str] = typer.Option([], "--tag", help="Filter cases by tag (repeatable)."),
     db: Path = typer.Option(DEFAULT_DB_PATH, "--db", help="Path to DuckDB store."),
     log_dir: Path = typer.Option(Path("logs"), "--log-dir", help="Inspect & OTel log directory."),
@@ -93,6 +97,8 @@ def run(
         tags=tag or None,
         db_path=db,
         log_dir=log_dir,
+        model_base_url=base_url,
+        max_connections=max_connections,
     )
     fp = summary.fingerprint
     console.print(

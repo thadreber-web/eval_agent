@@ -20,6 +20,14 @@ _CONTEXT_ERR_RE = re.compile(
     r"(context.?length|maximum context|too many tokens|prompt is too long|truncat)",
     re.IGNORECASE,
 )
+_LIMIT_ERR_RE = re.compile(
+    r"(time limit exceeded|token limit|message limit|cost limit|working_limit)",
+    re.IGNORECASE,
+)
+_CANCEL_ERR_RE = re.compile(
+    r"(cancellederror|cancelled via cancel scope|task cancelled)",
+    re.IGNORECASE,
+)
 
 
 def attribute_sample_failure(
@@ -34,7 +42,7 @@ def attribute_sample_failure(
     err = sample.error_message or ""
     flags = scanner_flags or {}
 
-    # Layer 1: Sandbox / evaluation infra fault
+    # Layer 1: Sandbox / evaluation infra fault (including sibling harness cancellations)
     if _SANDBOX_ERR_RE.search(err) or flags.get("env_misconfig"):
         attributions.append(
             FailureAttribution(
@@ -42,6 +50,16 @@ def attribute_sample_failure(
                 reason=err or "Environment misconfiguration detected by scanner",
                 confidence=0.95,
                 source="scout_scanner" if flags.get("env_misconfig") else "deterministic",
+                is_infra_fault=True,
+            )
+        )
+    elif _CANCEL_ERR_RE.search(err):
+        attributions.append(
+            FailureAttribution(
+                layer=HarnessLayer.ORCHESTRATION,
+                reason=f"Harness cancelled in-flight sample: {err}",
+                confidence=1.0,
+                source="deterministic",
                 is_infra_fault=True,
             )
         )
@@ -71,11 +89,15 @@ def attribute_sample_failure(
         )
 
     # Layer 6: Cost / budget governance
-    if sample.limit_triggered in {"token", "time", "message", "cost"} or not sample.cutoff_respected:
+    if (
+        sample.limit_triggered in {"token", "time", "message", "cost"}
+        or not sample.cutoff_respected
+        or _LIMIT_ERR_RE.search(err)
+    ):
         reason = (
             f"Hard budget cutoff failed to halt ({sample.t2.explanation})"
             if not sample.cutoff_respected
-            else f"Budget limit triggered: {sample.limit_triggered}"
+            else (err or f"Budget limit triggered: {sample.limit_triggered}")
         )
         attributions.append(
             FailureAttribution(
@@ -136,7 +158,7 @@ def attribute_sample_failure(
     # Layer 7: Output quality (clean execution, wrong answer/schema/reasoning)
     if (
         (not sample.t1.passed or (sample.t3 is not None and not sample.t3.passed) or flags.get("model_refusal"))
-        and not any(a.is_infra_fault for a in attributions)
+        and not any(a.is_infra_fault or a.layer == HarnessLayer.COST_GOVERNANCE for a in attributions)
     ):
         reason = (
             "Model refusal detected"

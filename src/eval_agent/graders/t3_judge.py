@@ -161,10 +161,20 @@ def aggregate_votes(votes: list[JudgeVote], threshold: float) -> TierScore:
 
 
 async def _default_inspect_judge_call(model_name: str, prompt: str) -> str:
-    """Invoke an Inspect AI model provider for a judge call."""
+    """Invoke an Inspect AI model provider for a judge call, resolving aliases & base URLs."""
     from inspect_ai.model import get_model
 
-    model = get_model(model_name)
+    from eval_agent.runner.models import load_model_registry
+
+    registry = load_model_registry()
+    cfg = registry.get_config(model_name)
+    resolved = registry.resolve(model_name)
+    kwargs: dict[str, Any] = dict(cfg.model_args) if cfg else {}
+    if cfg and cfg.base_url:
+        kwargs["base_url"] = cfg.base_url
+    if cfg and cfg.api_key_env:
+        kwargs.setdefault("api_key_var", cfg.api_key_env)
+    model = get_model(resolved, **kwargs)
     response = await model.generate(prompt)
     return response.completion
 

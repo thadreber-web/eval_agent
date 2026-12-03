@@ -27,6 +27,12 @@ logs/
 *.sqlite
 *.sqlite3
 
+# Private notes & post drafts (never push)
+notes/
+
+# Local machine-specific model endpoints (LAN IPs, custom servers)
+configs/models.local.yaml
+
 # Private held-out evaluation splits (never commit to version control)
 suites/**/cases/held_out/
 cases/**/held_out/

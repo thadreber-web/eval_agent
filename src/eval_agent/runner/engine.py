@@ -254,8 +254,10 @@ def run_suite(
     models_config: Path | None = None,
     rubrics_dir: Path | None = None,
     judge_fn: JudgeCallable | None = None,
+    model_base_url: str | None = None,
     model_args: dict[str, Any] | None = None,
-    max_connections: int = 4,
+    max_connections: int | None = None,
+    fail_on_error: bool = False,
     export_otel: bool = True,
 ) -> tuple[RunSummary, list[SampleResult]]:
     """Execute an evaluation suite via Inspect AI, grade with the pyramid, and persist to DuckDB."""
@@ -271,8 +273,21 @@ def run_suite(
         _check_docker_available()
 
     registry = load_model_registry(models_config)
+    model_cfg = registry.get_config(model)
     model_id = registry.resolve(model)
+    effective_base_url = model_base_url or (model_cfg.base_url if model_cfg else None)
+    effective_model_args: dict[str, Any] = dict(model_cfg.model_args) if model_cfg else {}
+    if model_cfg and model_cfg.api_key_env:
+        effective_model_args.setdefault("api_key_var", model_cfg.api_key_env)
+    if model_args:
+        effective_model_args.update(model_args)
     effective_epochs = epochs or loaded.spec.default_epochs
+    if max_connections is not None:
+        effective_connections = max_connections
+    elif model_cfg and model_cfg.provider_type in {"self_hosted", "local"}:
+        effective_connections = 2
+    else:
+        effective_connections = 4
 
     budget = BudgetPolicy(
         token_limit=loaded.spec.budget.token_limit,
@@ -307,11 +322,14 @@ def run_suite(
         "model": model_id,
         "epochs": effective_epochs,
         "log_dir": str(log_dir),
-        "max_connections": max_connections,
+        "max_connections": effective_connections,
+        "fail_on_error": fail_on_error,
         "display": "none",
     }
-    if model_args:
-        eval_kwargs["model_args"] = model_args
+    if effective_base_url:
+        eval_kwargs["model_base_url"] = effective_base_url
+    if effective_model_args:
+        eval_kwargs["model_args"] = effective_model_args
 
     logs = inspect_eval(task, **eval_kwargs)
     eval_log = logs[0]

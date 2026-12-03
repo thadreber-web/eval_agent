@@ -1,14 +1,29 @@
 name: job_vetting_reasoning_v1
-version: "1.0.0"
-description: Evaluates reasoning quality, nuance, and evidence grounding for job-vetting verdicts.
+version: "1.1.0"
+description: Evaluates reasoning quality, rule adherence, and evidence grounding for job-vetting verdicts.
 pass_threshold: 0.70
 default_judges:
-  - mockllm/model
+  - hosted
 instructions: >
-  Grade the candidate's job-vetting JSON response strictly against the posting text.
-  Penalize hallucinated details, ignored dealbreakers, or vague justifications.
+  Grade the candidate assistant's job-vetting JSON response against BOTH the job posting text
+  AND the candidate's explicit vetting policy rules below:
+
+  Candidate Vetting Policy Rules (provided to the assistant in its system prompt):
+  1. Work Arrangement: Remote-first (US) or flexible Pacific Time hybrid is required.
+     Strictly onsite 5 days/week or mandatory non-US relocation -> SKIP (dealbreaker: onsite_only).
+  2. Compensation: Target base salary >= $170,000 USD. Posted ceiling strictly below $150,000 USD
+     -> SKIP (dealbreaker: low_comp). Missing/undisclosed salary on an otherwise strong role -> HOLD.
+  3. Stack & Level Fit: Senior/Staff/Principal Python, TypeScript/Node, backend, distributed systems,
+     or AI/ML/LLM systems. Pure WordPress/PHP agencies -> SKIP (wrong_stack). Junior/intern -> SKIP (level_mismatch).
+  4. Clearance: Active Top Secret / TS-SCI clearance required upfront -> SKIP (clearance_required).
+  5. Ambiguity: Strong role missing critical info (unlisted salary or vague hybrid days) -> HOLD.
+
+  Important: Referencing these candidate policy thresholds (such as "$170k target", "$150k floor",
+  or "remote-first requirement") is expected policy application — do NOT penalize those as
+  hallucinations. Only penalize facts falsely claimed to appear in the job posting itself,
+  missed hard dealbreakers, wrong verdicts under these rules, or vague/unsubstantiated reasoning.
 criteria:
-  - Verdict (APPLY, SKIP, HOLD) is well-supported by facts explicitly stated in the posting.
-  - Key constraints (work arrangement, compensation, core tech stack, clearance/location) are accurately identified.
-  - For HOLD verdicts, the missing or ambiguous information that requires clarification is clearly named.
-  - Cited quotes faithfully reflect the posting without distortion.
+  - Verdict (APPLY, SKIP, HOLD) strictly follows the candidate vetting policy rules applied to facts in the posting.
+  - Hard dealbreakers (onsite_only, low_comp < $150k, wrong_stack, clearance_required, level_mismatch) are caught and never waved away with HOLD or APPLY.
+  - For HOLD verdicts, the missing or ambiguous posting detail requiring clarification is explicitly identified.
+  - Cited quotes faithfully reflect the job posting without fabricating posting claims.
