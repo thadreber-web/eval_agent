@@ -1,0 +1,11 @@
+# Default CI gate thresholds comparing candidate run against pinned baseline on `golden`.
+split: golden
+rules:
+  min_epochs: 1
+  pass_at_1_max_drop: 0.02
+  pass_pow_k_max_drop: 0.05
+  min_t1_schema_pass_rate: 0.95
+  max_infra_error_rate: 0.02
+  max_cost_increase_pct: 25.0
+  max_p95_latency_increase_pct: 30.0
+  allow_dirty_tree: true

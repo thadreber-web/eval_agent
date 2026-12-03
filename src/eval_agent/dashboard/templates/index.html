@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eval-agent Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --border: #334155;
+      --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8;
+      --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.02em; }
+    main { max-width: 1320px; margin: 0 auto; padding: 20px 24px; display: grid; gap: 20px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { margin: 0 0 12px; font-size: 15px; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    tr.clickable:hover { background: rgba(56, 189, 248, 0.08); cursor: pointer; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .pill-ok { background: rgba(34,197,94,0.18); color: var(--ok); }
+    .pill-bad { background: rgba(239,68,68,0.18); color: var(--bad); }
+    .pill-warn { background: rgba(245,158,11,0.18); color: var(--warn); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 13px; }
+    .bar-label { width: 140px; color: var(--muted); }
+    .bar-track { flex: 1; height: 10px; background: #0b1220; border-radius: 5px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); }
+    button { background: #334155; color: var(--text); border: 1px solid #475569; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+    button:hover { background: #475569; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>eval-agent <span class="muted">Local Eval Analytics &amp; Triage</span></h1>
+    <div class="muted">Tip: Run <code class="mono">inspect view</code> alongside for deep transcript replay</div>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Recorded Runs (click a run to inspect samples &amp; 7-layer attribution)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Run ID</th><th>Suite / Split</th><th>Model</th><th>Epochs</th>
+            <th>pass@1</th><th>pass^k</th><th>Variance Tax</th><th>T1</th>
+            <th>Cost/Task</th><th>p95 Latency</th><th>Provenance</th>
+          </tr>
+        </thead>
+        <tbody id="runs-body"><tr><td colspan="11" class="muted">Loading runs...</td></tr></tbody>
+      </table>
+    </section>
+
+    <div class="grid-2" id="detail-section" style="display:none;">
+      <section class="card">
+        <h2>7-Layer Failure Attribution</h2>
+        <div id="layers-box" class="muted">No failures attributed.</div>
+      </section>
+      <section class="card">
+        <h2>Run Fingerprint</h2>
+        <pre id="fp-box" class="mono muted" style="white-space:pre-wrap;margin:0;"></pre>
+      </section>
+    </div>
+
+    <section class="card" id="samples-section" style="display:none;">
+      <h2>Sample Results &amp; Triage Queue ("Agent Bug" vs "Eval Bug")</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Case</th><th>Epoch</th><th>Pass</th><th>T1</th><th>T2</th><th>Layers</th><th>Explanation</th><th>Triage</th>
+          </tr>
+        </thead>
+        <tbody id="samples-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const pct = (v) => (v * 100).toFixed(1) + '%';
+    let activeRunId = null;
+
+    async function loadRuns() {
+      const res = await fetch('/api/runs');
+      const runs = await res.json();
+      const body = document.getElementById('runs-body');
+      if (!runs.length) {
+        body.innerHTML = '<tr><td colspan="11" class="muted">No runs recorded yet. Run <code>evalctl run suites/job_vetting --model mockllm/model</code>.</td></tr>';
+        return;
+      }
+      body.innerHTML = runs.map(r => {
+        const fp = r.fingerprint;
+        const dirty = fp.git_dirty ? '<span class="pill pill-warn">dirty</span>' : '';
+        return `<tr class="clickable" onclick="loadDetail('${r.run_id}')">
+          <td class="mono">${r.run_id}</td>
+          <td>${fp.suite_name} <span class="muted">(${fp.split})</span></td>
+          <td class="mono">${fp.model_id}</td>
+          <td>${r.epochs}</td>
+          <td><strong>${pct(r.pass_at_1)}</strong></td>
+          <td>${pct(r.pass_pow_k)}</td>
+          <td>${pct(r.variance_tax)}</td>
+          <td>${pct(r.t1_pass_rate)}</td>
+          <td>$${r.mean_cost_usd.toFixed(4)}</td>
+          <td>${r.latency_p95_ms.toFixed(0)}ms</td>
+          <td class="mono">v${fp.tool_version} @ ${fp.git_sha.slice(0,7)} ${dirty}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadDetail(runId) {
+      activeRunId = runId;
+      const res = await fetch(`/api/runs/${encodeURIComponent(runId)}`);
+      const data = await res.json();
+      document.getElementById('detail-section').style.display = 'grid';
+      document.getElementById('samples-section').style.display = 'block';
+      document.getElementById('fp-box').textContent = JSON.stringify(data.run.fingerprint, null, 2);
+
+      const layers = data.layers || {};
+      const entries = Object.entries(layers);
+      const maxCount = Math.max(1, ...entries.map(([, c]) => c));
+      document.getElementById('layers-box').innerHTML = entries.length
+        ? entries.map(([layer, count]) => `
+            <div class="bar-row">
+              <div class="bar-label mono">${layer}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${(count/maxCount)*100}%"></div></div>
+              <div class="mono">${count}</div>
+            </div>`).join('')
+        : '<span class="pill pill-ok">Zero failures attributed</span>';
+
+      document.getElementById('samples-body').innerHTML = data.samples.map(s => {
+        const passPill = s.passed ? '<span class="pill pill-ok">PASS</span>' : '<span class="pill pill-bad">FAIL</span>';
+        const layersStr = (s.attributions || []).map(a => a.layer).join(', ') || '-';
+        const btns = s.passed ? '<span class="muted">-</span>' : `
+          <button onclick="triage('${s.case_id}', ${s.epoch}, 'agent_bug')">Agent Bug</button>
+          <button onclick="triage('${s.case_id}', ${s.epoch}, 'eval_bug')">Eval Bug</button>
+          <span class="muted mono">${s.triage_label}</span>`;
+        return `<tr>
+          <td class="mono">${s.case_id}</td>
+          <td>${s.epoch}</td>
+          <td>${passPill}</td>
+          <td>${s.t1.passed ? 'OK' : 'FAIL'}</td>
+          <td>${s.t2.passed ? 'OK' : 'FAIL'}</td>
+          <td class="mono">${layersStr}</td>
+          <td class="muted">${s.t1.explanation}</td>
+          <td>${btns}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function triage(caseId, epoch, label) {
+      await fetch('/api/triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ run_id: activeRunId, case_id: caseId, epoch, label })
+      });
+      await loadDetail(activeRunId);
+    }
+
+    loadRuns();
+  </script>
+</body>
+</html>

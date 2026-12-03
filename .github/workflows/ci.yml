@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_integration:
+        description: "Run @pytest.mark.integration Docker/provider smoke tests"
+        type: boolean
+        default: false
+
+jobs:
+  unit-lint-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package with dev dependencies
+        run: pip install -e ".[dev,scout]"
+      - name: Ruff lint
+        run: ruff check src tests
+      - name: Mypy typecheck
+        run: mypy src
+      - name: Offline deterministic unit tests
+        run: pytest -m "not integration" --cov=eval_agent --cov-report=term-missing
+      - name: Validate built-in suites
+        run: |
+          evalctl --version
+          evalctl validate suites/job_vetting
+          evalctl validate suites/sandbox_smoke
+
+  integration:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_integration == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package with dev dependencies
+        run: pip install -e ".[dev,scout]"
+      - name: Integration tests
+        run: pytest -m integration

@@ -1,0 +1,29 @@
+name: sandbox_smoke
+version: "1.0.0"
+description: >
+  Pilot #2: Ephemeral Docker sandbox coding & CLI verification suite.
+  Verifies outcomes strictly in container environment state (files + exit codes), never trusting model narration.
+adapter: tool_agent
+system_prompt_file: prompts/v1_system.md
+default_env:
+  sandbox: docker
+  compose_file: compose.yaml
+  network_policy: none
+  allowed_tools:
+    - bash
+    - text_editor
+budget:
+  token_limit: 16000
+  time_limit_s: 120
+  message_limit: 16
+  cost_limit_usd: 0.50
+default_epochs: 1
+splits:
+  dev: cases/dev.jsonl
+  golden: cases/golden.jsonl
+  held_out: cases/held_out/cases.jsonl
+tags:
+  - pilot
+  - sandbox
+  - docker
+  - tool-use

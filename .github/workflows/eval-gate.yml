@@ -1,0 +1,70 @@
+name: Eval Golden-Set CI Gate
+
+on:
+  pull_request:
+    paths:
+      - "suites/**"
+      - "configs/**"
+      - "src/eval_agent/adapters/**"
+      - "src/eval_agent/graders/**"
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Suite directory to gate"
+        default: "suites/job_vetting"
+      model:
+        description: "Model alias or Inspect model ID"
+        default: "mock"
+      epochs:
+        description: "Number of epochs per case"
+        default: "3"
+
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install eval-agent
+        run: pip install -e ".[dev,scout]"
+      - name: Validate suite
+        run: evalctl validate "${{ inputs.suite || 'suites/job_vetting' }}"
+      - name: Run baseline & candidate dry-run gate (override model via secrets/inputs for live CI)
+        run: |
+          SUITE="${{ inputs.suite || 'suites/job_vetting' }}"
+          MODEL="${{ inputs.model || 'mock' }}"
+          EPOCHS="${{ inputs.epochs || '3' }}"
+          evalctl run "$SUITE" --model "$MODEL" --split golden --epochs "$EPOCHS"
+          evalctl run "$SUITE" --model "$MODEL" --split golden --epochs "$EPOCHS"
+          python - <<'PY'
+          from pathlib import Path
+          from eval_agent.metrics.store import EvalStore
+          from eval_agent.gate.evaluator import evaluate_gate, load_gate_policy, render_gate_markdown
+          import sys
+
+          with EvalStore() as store:
+              runs = store.list_runs(limit=2)
+              if len(runs) < 2:
+                  sys.exit("Expected at least 2 runs to compare.")
+              cand, base = runs[0], runs[1]
+              report = evaluate_gate(
+                  baseline=base,
+                  candidate=cand,
+                  policy=load_gate_policy(),
+                  baseline_samples=store.get_samples(base.run_id),
+                  candidate_samples=store.get_samples(cand.run_id),
+              )
+              md = render_gate_markdown(report)
+              Path("gate-summary.md").write_text(md, encoding="utf-8")
+              print(md)
+              if not report.passed:
+                  sys.exit(1)
+          PY
+      - name: Publish Gate Summary
+        if: always()
+        run: |
+          if [ -f gate-summary.md ]; then
+            cat gate-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi

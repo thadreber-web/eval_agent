@@ -1,0 +1,58 @@
+# Model aliases and token pricing (USD per 1M tokens) for cloud & local providers.
+# Inspect AI routes providers via prefix: anthropic/, openai/, google/, ollama/, openai-api/<name>/, mockllm/.
+models:
+  - alias: mock
+    model_id: mockllm/model
+    provider_type: mock
+    pricing:
+      input_per_1m_usd: 0.0
+      output_per_1m_usd: 0.0
+    notes: Offline deterministic mock model for tests and dry runs.
+
+  - alias: qwen-local
+    model_id: ollama/qwen2.5:14b
+    provider_type: local
+    pricing:
+      input_per_1m_usd: 0.0
+      output_per_1m_usd: 0.0
+    notes: Local Ollama Qwen model (zero API token cost).
+
+  - alias: qwen-32b
+    model_id: ollama/qwen2.5:32b
+    provider_type: local
+    pricing:
+      input_per_1m_usd: 0.0
+      output_per_1m_usd: 0.0
+    notes: Local Ollama Qwen 32B model.
+
+  - alias: vllm-local
+    model_id: openai-api/vllm/default
+    provider_type: local
+    pricing:
+      input_per_1m_usd: 0.0
+      output_per_1m_usd: 0.0
+    notes: Local OpenAI-compatible server (configure VLLM_BASE_URL & VLLM_API_KEY).
+
+  - alias: claude-sonnet
+    model_id: anthropic/claude-sonnet-4-5
+    provider_type: cloud
+    pricing:
+      input_per_1m_usd: 3.00
+      output_per_1m_usd: 15.00
+    notes: Anthropic Claude Sonnet 4.5.
+
+  - alias: gpt-4o
+    model_id: openai/gpt-4o
+    provider_type: cloud
+    pricing:
+      input_per_1m_usd: 2.50
+      output_per_1m_usd: 10.00
+    notes: OpenAI GPT-4o.
+
+  - alias: gemini-flash
+    model_id: google/gemini-2.5-flash
+    provider_type: cloud
+    pricing:
+      input_per_1m_usd: 0.15
+      output_per_1m_usd: 0.60
+    notes: Google Gemini 2.5 Flash.

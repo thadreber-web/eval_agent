@@ -1,0 +1,14 @@
+name: job_vetting_reasoning_v1
+version: "1.0.0"
+description: Evaluates reasoning quality, nuance, and evidence grounding for job-vetting verdicts.
+pass_threshold: 0.70
+default_judges:
+  - mockllm/model
+instructions: >
+  Grade the candidate's job-vetting JSON response strictly against the posting text.
+  Penalize hallucinated details, ignored dealbreakers, or vague justifications.
+criteria:
+  - Verdict (APPLY, SKIP, HOLD) is well-supported by facts explicitly stated in the posting.
+  - Key constraints (work arrangement, compensation, core tech stack, clearance/location) are accurately identified.
+  - For HOLD verdicts, the missing or ambiguous information that requires clarification is clearly named.
+  - Cited quotes faithfully reflect the posting without distortion.

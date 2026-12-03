@@ -1,0 +1,24 @@
+name: job_vetting
+version: "1.0.0"
+description: >
+  Pilot #1: Structured job-posting triage agent (APPLY / SKIP / HOLD) with deterministic
+  schema validation, grounded citation checks, dealbreaker recall, and calibrated T3 reasoning review.
+adapter: prompt_agent
+system_prompt_file: prompts/v1_system.md
+output_schema: job_vetting_verdict_v1
+budget:
+  token_limit: 4096
+  time_limit_s: 60
+  message_limit: 4
+  cost_limit_usd: 0.10
+default_epochs: 3
+splits:
+  dev: cases/dev.jsonl
+  golden: cases/golden.jsonl
+  held_out: cases/held_out/cases.jsonl
+anchor_file: anchors/judge_anchors.jsonl
+gate_config: ../../configs/gate.default.yaml
+tags:
+  - pilot
+  - structured-output
+  - job-vetting
