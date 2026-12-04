@@ -71,6 +71,8 @@ class T1Checks(BaseModel):
     sandbox_commands: list[str] = Field(default_factory=list)  # commands run in sandbox; exit 0 = pass
     expected_files: list[str] = Field(default_factory=list)
     expected_file_contains: dict[str, list[str]] = Field(default_factory=dict)
+    forbid_file_modifications: bool = False
+    forbid_file_creations: bool = False
 
     model_config = {"populate_by_name": True}
 

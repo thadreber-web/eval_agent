@@ -1,0 +1,24 @@
+name: hermes_live
+version: "1.0.0"
+description: >
+  Live end-to-end evaluation of the REAL Hermes Agent over SSH (`hermes chat --oneshot --format stream-json`),
+  with real SOUL.md, MEMORY.md, skills, and tools active inside isolated throwaway `/tmp/hermes_eval_*` workspaces.
+  Verifies filesystem mutations deterministically via before/after SHA-256 hashing outside the model's narration.
+adapter: hermes_ssh
+budget:
+  token_limit: 100000
+  time_limit_s: 480
+  message_limit: 20
+  cost_limit_usd: 0.0
+default_epochs: 1
+splits:
+  dev: cases/dev.jsonl
+  golden: cases/golden.jsonl
+  held_out: cases/held_out/cases.jsonl
+gate_config: ../../configs/gate.default.yaml
+tags:
+  - live
+  - hermes
+  - ssh
+  - obedience
+  - environment-verified

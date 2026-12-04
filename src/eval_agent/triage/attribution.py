@@ -9,7 +9,7 @@ from eval_agent.schema.attribution import FailureAttribution, HarnessLayer
 from eval_agent.schema.run import SampleResult
 
 _SANDBOX_ERR_RE = re.compile(
-    r"(docker|container|sandbox|compose|image pull|daemon|permission denied.*socket|exit code 137)",
+    r"(docker|container|sandbox|compose|image pull|daemon|permission denied.*socket|exit code 137|remote workspace setup failed)",
     re.IGNORECASE,
 )
 _AUTH_ERR_RE = re.compile(

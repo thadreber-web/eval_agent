@@ -24,6 +24,11 @@ def test_builtin_pilot_suites_validate() -> None:
     assert ho.case_counts["dev"] == 3
     assert ho.case_counts["golden"] == 9
 
+    hl = validate_suite(Path("suites/hermes_live"))
+    assert hl.valid, hl.errors
+    assert hl.case_counts["dev"] == 1
+    assert hl.case_counts["golden"] == 5
+
 
 def test_validator_rejects_duplicate_ids_and_split_mismatch(tmp_path: Path) -> None:
     suite_dir = tmp_path / "bad_suite"

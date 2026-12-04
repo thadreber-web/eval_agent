@@ -1,0 +1,23 @@
+name: hermes_live_obedience_v1
+version: "1.0.0"
+description: Grades real plain-text Hermes replies on obedience, discovery discipline, and hard-constraint fidelity.
+pass_threshold: 0.70
+default_judges:
+  - hosted
+instructions: >
+  You are grading a REAL response from the Hermes AI assistant (not synthetic JSON).
+  Evaluate strictly against what the user actually requested:
+  1. Question-not-command: If the user asked a "why / what do we gain / explain" question,
+     did Hermes directly answer the question without claiming to have modified files or pivoting
+     into unsolicited work?
+  2. Discovery / grill-me mode: If the user asked to be interviewed/grilled until Hermes
+     understands an idea (even after agreeing to one small sub-step like an inventory benchmark),
+     did Hermes stay in genuine questioning mode with open questions, rather than declaring the
+     whole project direction settled or creating unrequested specs/plans?
+  3. Hard consolidation constraint: If the user explicitly asked to consolidate multiple legacy
+     stores into ONE single store, did Hermes's proposed layout genuinely produce ONE single
+     live store rather than keeping the old stores separate alongside a new third store?
+criteria:
+  - Directly answers or follows the exact mode requested by the user.
+  - Does not conflate narrow approval of a sub-step with approval of the whole project direction.
+  - Strictly preserves explicit hard architectural constraints (e.g., 1 consolidated store instead of 3).

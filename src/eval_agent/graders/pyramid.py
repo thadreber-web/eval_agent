@@ -37,6 +37,7 @@ async def evaluate_pyramid(
     stats: TrajectoryStats,
     budget: BudgetPolicy | None = None,
     sandbox_results: dict[str, Any] | None = None,
+    remote_fs_diff: dict[str, Any] | None = None,
     rubrics_dir: Path | None = None,
     judge_fn: JudgeCallable | None = None,
 ) -> PyramidResult:
@@ -45,6 +46,7 @@ async def evaluate_pyramid(
         case=case,
         output_text=output_text,
         sandbox_results=sandbox_results,
+        remote_fs_diff=remote_fs_diff,
     )
     traj_eval = grade_t2_trajectory(case=case, stats=stats, budget=budget)
     t2 = traj_eval.tier_score
@@ -138,6 +140,7 @@ def make_inspect_pyramid_scorer(
             )
 
             sandbox_results = await verify_sandbox_state(case)
+            remote_fs_diff = state.metadata.get("remote_fs_diff")
             result = await evaluate_pyramid(
                 case=case,
                 input_text=state.input_text,
@@ -145,6 +148,7 @@ def make_inspect_pyramid_scorer(
                 stats=stats,
                 budget=budget,
                 sandbox_results=sandbox_results,
+                remote_fs_diff=remote_fs_diff if isinstance(remote_fs_diff, dict) else None,
                 rubrics_dir=rubrics_dir,
                 judge_fn=judge_fn,
             )

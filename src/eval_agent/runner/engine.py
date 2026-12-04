@@ -100,10 +100,18 @@ def _extract_sample_results(
         in_tok = sum(int(getattr(u, "input_tokens", 0) or 0) for u in usage_map.values())
         out_tok = sum(int(getattr(u, "output_tokens", 0) or 0) for u in usage_map.values())
         tot_tok = sum(int(getattr(u, "total_tokens", 0) or 0) for u in usage_map.values()) or (in_tok + out_tok)
+        output_obj = getattr(sample, "output", None)
+        if output_obj is not None:
+            out_usage = getattr(output_obj, "usage", None)
+            if out_usage is not None:
+                o_in = int(getattr(out_usage, "input_tokens", 0) or 0)
+                o_out = int(getattr(out_usage, "output_tokens", 0) or 0)
+                o_tot = int(getattr(out_usage, "total_tokens", o_in + o_out) or (o_in + o_out))
+                if o_tot > tot_tok:
+                    in_tok, out_tok, tot_tok = o_in, o_out, o_tot
         cost_usd = registry.estimate_cost(model_id, in_tok, out_tok)
         latency_ms = float(getattr(sample, "total_time", 0.0) or 0.0) * 1000.0
 
-        output_obj = getattr(sample, "output", None)
         output_text = str(getattr(output_obj, "completion", "") or "") if output_obj else ""
 
         passed = (
@@ -289,6 +297,8 @@ def run_suite(
     effective_epochs = epochs or loaded.spec.default_epochs
     if max_connections is not None:
         effective_connections = max_connections
+    elif loaded.spec.adapter in {"hermes_ssh", "hermes_gateway"}:
+        effective_connections = 1
     elif model_cfg and model_cfg.provider_type in {"self_hosted", "local"}:
         effective_connections = 2
     else:
