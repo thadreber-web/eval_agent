@@ -59,6 +59,8 @@ class T1Checks(BaseModel):
     schema_name: str | None = Field(default=None, alias="schema")
     expected_verdict: str | None = None
     allowed_verdicts: list[str] = Field(default_factory=list)
+    expected_json_fields: dict[str, Any] = Field(default_factory=dict)
+    forbidden_json_values: dict[str, list[Any]] = Field(default_factory=dict)
     require_grounded_citations: bool = False
     citation_field: str = "cited_quotes"
     grounding_source_field: str = "posting_text"

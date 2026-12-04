@@ -81,6 +81,9 @@ def run(
     base_url: str | None = typer.Option(None, "--base-url", help="Override OpenAI-compatible base URL."),
     split: str = typer.Option(Split.GOLDEN.value, "--split", "-s", help="Dataset split."),
     epochs: int | None = typer.Option(None, "--epochs", "-k", help="Number of epochs per case."),
+    prompt_file: Path | None = typer.Option(
+        None, "--prompt", help="Override the suite's system prompt file for A/B prompt tests."
+    ),
     max_connections: int | None = typer.Option(
         None, "--max-connections", help="Concurrent requests (default: 2 for self-hosted, 4 for cloud)."
     ),
@@ -95,6 +98,7 @@ def run(
         split=split,
         epochs=epochs,
         tags=tag or None,
+        prompt_override=prompt_file,
         db_path=db,
         log_dir=log_dir,
         model_base_url=base_url,

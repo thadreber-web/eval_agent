@@ -249,6 +249,7 @@ def run_suite(
     epochs: int | None = None,
     tags: list[str] | None = None,
     case_ids: list[str] | None = None,
+    prompt_override: Path | None = None,
     db_path: Path = DEFAULT_DB_PATH,
     log_dir: Path = Path("logs"),
     models_config: Path | None = None,
@@ -266,6 +267,10 @@ def run_suite(
     from inspect_ai.dataset import MemoryDataset
 
     loaded = load_suite(suite_dir, split=split, tags=tags, case_ids=case_ids)
+    if prompt_override is not None:
+        if not prompt_override.exists():
+            raise FileNotFoundError(f"Prompt override file not found: {prompt_override}")
+        loaded.system_prompt = prompt_override.read_text(encoding="utf-8")
     if not loaded.cases:
         raise ValueError(f"No active cases found for suite '{loaded.spec.name}' split '{split}'.")
 

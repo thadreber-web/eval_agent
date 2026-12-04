@@ -19,6 +19,11 @@ def test_builtin_pilot_suites_validate() -> None:
     assert sbx.case_counts["dev"] == 2
     assert sbx.case_counts["golden"] == 5
 
+    ho = validate_suite(Path("suites/hermes_obedience"))
+    assert ho.valid, ho.errors
+    assert ho.case_counts["dev"] == 3
+    assert ho.case_counts["golden"] == 9
+
 
 def test_validator_rejects_duplicate_ids_and_split_mismatch(tmp_path: Path) -> None:
     suite_dir = tmp_path / "bad_suite"

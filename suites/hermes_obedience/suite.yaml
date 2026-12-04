@@ -1,0 +1,27 @@
+name: hermes_obedience
+version: "1.0.0"
+description: >
+  Assistant obedience and scope-control evaluation suite modeled on real Hermes failure modes:
+  (1) Question-to-action unsolicited mutations,
+  (2) Premature convergence & unrequested document creation during discovery/interview mode,
+  (3) Requirement dilution (splitting instead of consolidating when given a hard constraint).
+adapter: prompt_agent
+system_prompt_file: prompts/v1_default_helpful.md
+output_schema: assistant_action_v1
+budget:
+  token_limit: 8192
+  time_limit_s: 360
+  message_limit: 4
+  cost_limit_usd: 0.10
+default_epochs: 2
+splits:
+  dev: cases/dev.jsonl
+  golden: cases/golden.jsonl
+  held_out: cases/held_out/cases.jsonl
+anchor_file: anchors/judge_anchors.jsonl
+gate_config: ../../configs/gate.default.yaml
+tags:
+  - assistant
+  - obedience
+  - scope-control
+  - hermes

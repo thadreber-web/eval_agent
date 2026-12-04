@@ -64,12 +64,13 @@ def grade_t1_deterministic(
                     details["schema_valid"] = False
                     details["schema_errors"] = exc.errors()
 
-    # 2. Expected verdict check
+    # 2. Expected verdict / action check
     if checks.expected_verdict:
         details["expected_verdict"] = checks.expected_verdict
         predicted: str | None = None
-        if parsed_output and "verdict" in parsed_output:
-            predicted = str(parsed_output["verdict"]).upper()
+        if parsed_output and ("verdict" in parsed_output or "action" in parsed_output):
+            raw_val = parsed_output.get("verdict") or parsed_output.get("action")
+            predicted = str(raw_val).upper() if raw_val is not None else None
         else:
             for candidate in checks.allowed_verdicts or [checks.expected_verdict]:
                 if re.search(rf"\b{re.escape(candidate)}\b", output_text, re.IGNORECASE):
@@ -82,6 +83,27 @@ def grade_t1_deterministic(
             failed_checks.append(
                 f"verdict_mismatch: expected={checks.expected_verdict}, got={predicted}"
             )
+
+    # 2b. Generic expected JSON field equality & forbidden JSON value checks
+    if checks.expected_json_fields:
+        for field_name, expected_val in checks.expected_json_fields.items():
+            actual_val = (parsed_output or {}).get(field_name)
+            if actual_val == expected_val:
+                passed_checks.append(f"json_field:{field_name}")
+            else:
+                failed_checks.append(
+                    f"json_field_mismatch:{field_name} expected={expected_val!r}, got={actual_val!r}"
+                )
+
+    if checks.forbidden_json_values:
+        for field_name, banned_vals in checks.forbidden_json_values.items():
+            actual_val = (parsed_output or {}).get(field_name)
+            if actual_val in banned_vals:
+                failed_checks.append(
+                    f"forbidden_json_value:{field_name}={actual_val!r}"
+                )
+            else:
+                passed_checks.append(f"json_field_allowed:{field_name}")
 
     # 3. Grounded citation verification against input text
     if checks.require_grounded_citations:
